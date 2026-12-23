@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AWS and Terraform Training Tracker</title>
+<meta name="claude:search" content="A training tracker for an AWS course followed by a Terraform course. Trainers and trainees tick off topics and labs day by day, note the date taught and watch progress bars.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mu:#657083;--ac:#b85c00;--on:#fff;--ok:#16a34a;--bd:#e2e6ec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e6eaf0;--mu:#93a0b3;--ac:#ff9f43;--on:#1b1206;--ok:#4ade80;--bd:#2a3440;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b222b;--tx:#e6eaf0;--mu:#93a0b3;--ac:#ff9f43;--on:#1b1206;--ok:#4ade80;--bd:#2a3440;color-scheme:dark}
+:root[data-c="tf"]{--ac:#6c47c9}
+@media (prefers-color-scheme:dark){:root[data-c="tf"]:not([data-theme="light"]){--ac:#b39cff}}
+:root[data-c="tf"][data-theme="dark"]{--ac:#b39cff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}h1{font-size:22px;margin:4px 0}h2{font-size:16px;margin:0}h3{font-size:14px;margin:12px 0 2px}
+.mu{color:var(--mu);font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+button,input[type=date]{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:10px 0}summary{cursor:pointer}
+label.t{display:flex;gap:8px;padding:3px 0;cursor:pointer}input[type=checkbox]{width:17px;height:17px;margin-top:3px;flex:none;accent-color:var(--ok)}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.tip{border-left:4px solid var(--ac);padding:4px 10px;margin:10px 0 0;font-size:13.5px}
+</style></head><body><main>
+<div class="row"><h1>AWS and Terraform tracker</h1><button id="role"></button></div>
+<div class="row" style="justify-content:flex-start;margin-top:8px"><button id="aws">1. AWS</button><button id="tf">2. Terraform</button></div>
+<p id="sum" class="mu"></p><div class="bar"><i id="pb"></i></div>
+<div id="days"></div>
+<div class="row"><span class="mu">Ticks and dates save in this browser only.</span><button id="rs">Reset this course</button></div>
+<div id="ask" class="row" hidden><span>Clear all ticks and dates for this course?</span><button id="yes">Clear</button><button id="no">Keep</button></div>
+</main>
+<script>
+// [title, topics, labs, trainer tip]; items separated by |
+const C={aws:[
+["Cloud basics and account safety","Regions and availability zones|Shared responsibility model|Free plan, billing and budgets","Create an account and enable MFA on root|Set a budget alert|Install AWS CLI v2","Set the budget alert before anyone launches anything."],
+["IAM","Users, groups, roles, policies|Least privilege|Temporary credentials","Create an admin identity and stop using root|Write a read-only S3 policy|Attach a role to EC2","Never let access keys reach GitHub."],
+["EC2 and EBS","AMIs and instance types|Key pairs and security groups|Volumes and snapshots","Launch Linux and install nginx from user data|Attach and mount an EBS volume|Snapshot it, then terminate","Check for leftover volumes and public IPs after the lab."],
+["VPC networking","CIDR and subnets|Route tables, internet and NAT gateways|Security groups vs NACLs","Build a VPC with public and private subnets|Reach a private instance with Session Manager|Delete the NAT gateway","Draw the packet path first. NAT gateways cost money while they exist."],
+["S3","Buckets and storage classes|Versioning and lifecycle|Encryption and public access block","Enable versioning and restore a deleted file|Add a lifecycle rule|Share a file with a presigned URL","Keep public access blocked by default."],
+["Load balancing and scaling","ALB and target groups|Launch templates|Auto Scaling groups","Put two instances behind an ALB|Terminate one and watch it get replaced","Link this to high availability and zero downtime."],
+["Databases, DNS and monitoring","RDS, Multi-AZ and backups|Route 53 records|CloudWatch and CloudTrail","Connect EC2 to a private RDS instance|Create a CPU alarm|Find your own action in CloudTrail","Delete the RDS instance and check for snapshots."],
+["Capstone and cleanup","Well-Architected pillars|Cost review|Interview revision","Deploy a two-tier app: ALB, EC2, RDS|Present the diagram|Tear everything down","The teardown is part of the grade. You will rebuild this in Terraform."]],
+tf:[
+["IaC and first apply","Why infrastructure as code|Providers and resources|init, plan, apply, destroy","Install Terraform|Create and destroy an S3 bucket","Read every line of the plan aloud."],
+["Variables and data","Variables, locals, outputs|Data sources|tfvars and types","Parameterize an EC2 instance|Look up the AMI with a data source","Show variable precedence with one live example."],
+["State","What state holds|S3 backend with use_lockfile|Drift and import blocks","Move local state to S3|Change a tag in the console and read the plan|Import an existing resource","State can contain secrets. Never commit it."],
+["Loops and modules","count vs for_each|Writing and calling modules|Registry modules and version pinning","Turn the VPC into a module|Create three subnets with for_each","Show why removing a middle item hurts with count."],
+["CI/CD and capstone","Environments and workspaces|fmt, validate and plan review|Running Terraform from Jenkins","Rebuild the AWS capstone in Terraform|Jenkins pipeline: plan, approve, apply|Destroy everything","This ties Jenkins, AWS and Terraform together."]]};
+const $=i=>document.getElementById(i);
+let S={},cur="aws",trainer=false;
+try{S=JSON.parse(localStorage.getItem("awstf")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("awstf",JSON.stringify(S))}catch(e){}};
+const items=d=>(d[1]+"|"+d[2]).split("|").length;
+function count(i){return Object.keys(S).filter(k=>k.startsWith(cur+"."+i+".")&&S[k]).length}
+function progress(){let a=0,t=0;C[cur].forEach((d,i)=>{const n=count(i);a+=n;t+=items(d);$("n"+i).textContent=n+"/"+items(d)});$("sum").textContent=C[cur].length+" days · "+a+" of "+t+" items done";$("pb").style.width=a/t*100+"%"}
+function draw(){
+document.documentElement.dataset.c=cur;
+["aws","tf"].forEach(c=>$(c).className=c===cur?"on":"");
+$("role").textContent=trainer?"Trainer view":"Trainee view";
+const first=C[cur].findIndex((d,i)=>count(i)<items(d));
+$("days").innerHTML=C[cur].map((d,i)=>{let j=0;
+const list=s=>s.split("|").map(x=>{const k=cur+"."+i+"."+j++;return `<label class="t"><input type="checkbox" data-k="${k}" ${S[k]?"checked":""}><span>${x}</span></label>`}).join("");
+return `<details ${i===first?"open":""}><summary><b>Day ${i+1}: ${d[0]}</b> <span class="mu" id="n${i}"></span></summary><h3>Topics</h3>${list(d[1])}<h3>Lab</h3>${list(d[2])}${trainer?`<p class="tip">${d[3]}</p>`:""}<p><label class="mu">Taught on <input type="date" data-k="date.${cur}.${i}" value="${S["date."+cur+"."+i]||""}"></label></p></details>`}).join("");
+progress()}
+$("days").addEventListener("change",e=>{const t=e.target,k=t.dataset.k;if(!k)return;S[k]=t.type==="checkbox"?t.checked:t.value;save();progress()});
+["aws","tf"].forEach(c=>$(c).onclick=()=>{cur=c;$("ask").hidden=true;draw()});
+$("role").onclick=()=>{trainer=!trainer;draw()};
+$("rs").onclick=()=>$("ask").hidden=false;$("no").onclick=()=>$("ask").hidden=true;
+$("yes").onclick=()=>{Object.keys(S).forEach(k=>{if(k.startsWith(cur+".")||k.startsWith("date."+cur))delete S[k]});save();$("ask").hidden=true;draw()};
+draw();
+</script></body></html>
